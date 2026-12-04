@@ -247,8 +247,8 @@ tr.hasx td:first-child{color:#c9741c}
 .cbox h3 span{font-size:.55em;color:var(--sub)}
 .cbox .who{display:flex;flex-wrap:wrap;gap:.8vh 1vw}
 .cbox .who b{font-weight:normal;background:#fff3e6;border:4px solid #ffcb96;color:#c9741c;
-  border-radius:20px;padding:.15em .55em;line-height:1.15;
-  font-size:calc(clamp(24px,5.2vh,64px) * var(--sc))}
+  border-radius:20px;padding:.12em .5em;line-height:1.12;
+  font-size:min(calc(clamp(24px,5.2vh,64px) * var(--sc)), 15vh)}
 .cbox .none{color:var(--sub);font-size:calc(clamp(15px,2.1vh,24px) * var(--sc))}
 .arow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .arow .pick{font-size:clamp(19px,2.4vh,26px);border:2px solid var(--line);border-radius:12px;
@@ -346,6 +346,10 @@ textarea{min-height:30vh; line-height:1.55; resize:vertical}
 .itemrow .ord button:disabled{opacity:.3; pointer-events:none}
 .itemrow .kind{flex:0 0 auto; border:2px solid var(--line); border-radius:12px; background:#fff;
   padding:.45em .6em; font-size:clamp(12px,1.5vh,15px); white-space:nowrap}
+.itemrow .kind.nosub{border-color:#ccc; background:#f3f3f3; color:#999; text-decoration:line-through}
+.scard .hd .sx{background:rgba(255,255,255,.9); color:var(--c); border:0; border-radius:999px; font-size:.5em; padding:.25em .6em; cursor:pointer; flex:0 0 auto}
+.subhid{display:block; margin-top:.4em; color:var(--sub); font-size:.8em}
+.subhid button{border:2px dashed #bbb; background:#fff; border-radius:999px; padding:.15em .7em; margin:0 .2em; font:inherit; cursor:pointer; color:#777}
 .itemrow .kind.mark{border-color:#f3b1b1; background:#fff4f4; color:#d9534f}
 .mini{font-size:clamp(13px,1.6vh,16px); padding:.5em .7em; border-radius:12px}
 .empty{text-align:center; color:var(--sub); padding:8vh 8px; font-size:clamp(16px,2.2vh,22px); line-height:1.7}
@@ -456,7 +460,6 @@ textarea{min-height:30vh; line-height:1.55; resize:vertical}
   <div class="foot">
     <button class="btn" id="btnCleanMore">➕ 걸린 친구 더 넣기</button>
     <button class="btn" id="btnLunch">🍱 점심시간 없는 친구</button>
-    <button class="btn" id="btnPraise2">🌟 칭찬 스티커</button>
     <button class="btn" id="btnCleanAgain">🎲 다시 뽑기</button>
     <button class="btn" id="btnCleanCopy">📋 명단 복사</button>
     <button class="btn primary" id="btnCloseClean">닫기</button>
@@ -689,7 +692,7 @@ function normalize(d){
   d.students=(d.students||[]).map((s,i)=>({id:s.id||uid(), no:s.no||i+1, name:s.name||''}));
   /* kind: 'todo' = 내는 것(체크=완료) · 'mark' = 걸린 것(체크=걸림, 떠듦·금지어 등) */
   d.items=(d.items||[]).map(it=>({id:it.id||uid(), name:it.name||'숙제', date:it.date||today(),
-    kind: it.kind==='mark'?'mark':'todo', icon: it.icon||'', done:it.done||{}}));
+    kind: it.kind==='mark'?'mark':'todo', icon: it.icon||'', done:it.done||{}, noSub:!!it.noSub}));   // noSub: 📮 제출 알림판에 안 보이기
   if(!d.items.some(i=>i.id===d.active)) d.active=d.items[0]?d.items[0].id:null;
   d.numOnly=!!d.numOnly;
   d.animal = d.animal===undefined ? true : !!d.animal;
@@ -869,12 +872,16 @@ const SUB_PHRASES=['똑똑~ 선생님이 기다리고 있어요 💌','얼른 �
   '할 수 있어요! 조금만 힘내요 💪','내 이름이 보이면 지금 바로 챙겨요 ✨'];
 function openSubmit(){ drawSubmit(); $('#subShow').classList.add('on'); fitSubmit(); }
 function drawSubmit(){
-  const todos=S.items.filter(it=>!isMark(it));
-  const cards=todos.map((it,k)=>({it, k, list:todoOf(it)})).filter(c=>c.list.length);
+  const allTodo=S.items.filter(it=>!isMark(it));
+  const todos=allTodo.filter(it=>!it.noSub);              /* 📮 알림판에서 뺀 항목(환경부 등)은 안 보임 */
+  const hid=allTodo.filter(it=>it.noSub);
+  const cards=todos.map(it=>({it, k:allTodo.indexOf(it), list:todoOf(it)})).filter(c=>c.list.length);
   const done=todos.filter(it=>!todoOf(it).length);
   const grid=$('#subGrid'), cf=$('#subConfetti');
-  $('#subDone').textContent = cards.length && done.length
-    ? `🌟 다 냈어요: ${done.map(it=>iconOf(it)+' '+it.name).join(', ')}` : '';
+  $('#subDone').innerHTML = (cards.length && done.length
+    ? `🌟 다 냈어요: ${done.map(it=>esc(iconOf(it)+' '+it.name)).join(', ')}` : '')
+    + (hid.length? `<span class="subhid">🙈 알림판에서 뺀 것 (누르면 다시 넣어요): ${hid.map(it=>`<button data-unsub="${it.id}">${esc(iconOf(it)+' '+it.name)} ↩️</button>`).join('')}</span>` : '');
+  $('#subDone').querySelectorAll('[data-unsub]').forEach(b=>b.onclick=()=>{ const it=S.items.find(x=>x.id===b.dataset.unsub); if(it){ it.noSub=false; save(); drawSubmit(); fitSubmit(); } });
   if(!cards.length){
     $('#subTitle').innerHTML='<span class="mb">🎉</span> 모두 다 냈어요!';
     $('#subSub').textContent='우리 반 최고! 👏';
@@ -894,9 +901,10 @@ function drawSubmit(){
   grid.innerHTML=cards.map(c=>{
     const [col,light]=SUB_COLORS[c.k%SUB_COLORS.length];
     return `<div class="scard" style="--c:${col};--cl:${light}">
-      <div class="hd"><span class="ic">${iconOf(c.it)}</span><span class="nm">${esc(c.it.name)}</span><span class="cnt">${c.list.length}명</span></div>
+      <div class="hd"><span class="ic">${iconOf(c.it)}</span><span class="nm">${esc(c.it.name)}</span><span class="cnt">${c.list.length}명</span><button class="sx" data-nosub="${c.it.id}" title="제출 알림판에서 빼기">✕ 빼기</button></div>
       <div class="bd">${c.list.map(s=>`<b>${S.animal?`<i>${animalOf(s)}</i>`:''}${esc(label(s))}</b>`).join('')}</div></div>`;
   }).join('');
+  grid.querySelectorAll('[data-nosub]').forEach(b=>b.onclick=()=>{ const it=S.items.find(x=>x.id===b.dataset.nosub); if(it){ it.noSub=true; save(); drawSubmit(); fitSubmit(); toast(`📮 「${it.name}」은 알림판에서 뺐어요 (아래에서 다시 넣을 수 있어요)`); } });
 }
 /* 카드가 화면을 넘치면 글씨를 조금씩 줄여서 한 화면에 다 들어가게 */
 function fitSubmit(){
@@ -1017,10 +1025,15 @@ function drawItems(){
       ic.textContent=iconOf(it);
     };
     kind.onclick=()=>{ it.kind=isMark(it)?'todo':'mark'; drawKind(); save(); render(); };
-    drawKind();
+    /* 📮 제출 알림판에 보일지 (내는 것만) */
+    const sub=document.createElement('button');
+    const drawSubBtn=()=>{ sub.hidden=isMark(it); sub.className='kind'+(it.noSub?' nosub':''); sub.textContent='📮 알림판'; sub.title=it.noSub?'제출 알림판에 안 보여요 (눌러서 넣기)':'제출 알림판에 보여요 (눌러서 빼기)'; };
+    sub.onclick=()=>{ it.noSub=!it.noSub; drawSubBtn(); save(); toast(it.noSub?`📮 「${it.name}」 알림판에서 뺐어요`:`📮 「${it.name}」 알림판에 다시 넣었어요`); };
+    const _dk=drawKind; kind.onclick=()=>{ it.kind=isMark(it)?'todo':'mark'; _dk(); drawSubBtn(); save(); render(); };
+    drawKind(); drawSubBtn();
     const del=document.createElement('button'); del.className='btn mini danger'; del.textContent='삭제';
     del.onclick=()=>removeItem(it.id);
-    row.append(ord,ic,inp,kind,del); box.appendChild(row);
+    row.append(ord,ic,inp,kind,sub,del); box.appendChild(row);
   });
 }
 function removeItem(id){
@@ -1137,12 +1150,13 @@ function openClean(){
       : '<div class="none">오늘은 없어요 🙂 (눌러서 넣기)</div>');
   ld.querySelectorAll('.who b, .none').forEach(el=>el.onclick=openLunch);
   box.appendChild(ld);
-  const pc=praiseBoxEl(); if(praiseList().length) box.appendChild(pc);
+  /* 칭찬 스티커는 청소 화면에 안 보여 준다(아내 12/4) — 위쪽 🌟 버튼에서만 */
   $('#cleanShow').classList.add('on');
   fitClean();
 }
+/* 화면에 들어가는 한 최대한 크게(아내 12/4 「너무 작게 보여」): 2.4배부터 넘치지 않을 때까지 줄인다 */
 function fitClean(){
-  const box=$('#cleanBox'); let sc=1;
+  const box=$('#cleanBox'); let sc=2.4;
   box.style.setProperty('--sc',sc);
   while(box.scrollHeight > box.clientHeight+2 && sc>0.5){
     sc=Math.round((sc-0.05)*100)/100; box.style.setProperty('--sc',sc);
@@ -1241,7 +1255,7 @@ $('#btnCleanCopy').onclick=async ()=>{
     const list=(c.by[a.id]||[]).map(id=>{const s=S.students.find(x=>x.id===id); return s?s.name:'';});
     return `${a.emoji} ${a.name} : ${list.length? list.join(', ') : '-'}`;
   }).join('\n')+(()=>{const l=lunchToday().map(id=>{const s=S.students.find(x=>x.id===id); return s?s.name:'';}).filter(Boolean);
-    return l.length? `\n🍱 점심시간 없음 : ${l.join(', ')}` : '';})()+praiseCopyLine();
+    return l.length? `\n🍱 점심시간 없음 : ${l.join(', ')}` : '';})();
   try{ await navigator.clipboard.writeText(txt); toast('청소 명단을 복사했어요 📋'); }
   catch(e){ toast('복사가 안 됐어요 😢'); }
 };
@@ -1296,7 +1310,6 @@ function drawPraise(){
   });
 }
 $('#btnPraise').onclick=()=>{ if(praiseList().length) openPraiseShow(); else openPraise(); };
-$('#btnPraise2').onclick=openPraise;
 $('#btnPraiseEdit').onclick=openPraise;
 $('#btnClosePraise').onclick=()=>$('#praiseShow').classList.remove('on');
 $('#btnPraiseClear').onclick=()=>{
