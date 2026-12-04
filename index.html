@@ -278,6 +278,22 @@ tr.hasx td:first-child{color:#c9741c}
 .cbox.lunch .none{cursor:pointer}
 #mLunch{z-index:80}
 #mLunch .sheet{width:min(720px,100%)}
+.cbox.praise{border-color:#ffd24d;background:#fffbe8}
+.cbox.praise .who b{background:#fff4c2;border-color:#ffcf3d;color:#b07800}
+.cbox.praise .who b i{font-style:normal;font-size:.62em;margin-left:.2em;color:#e0a100}
+.cbox.praise .none{cursor:pointer}
+#praiseShow .clean{grid-template-columns:1fr}
+#mPraise{z-index:80}
+#mPraise .sheet{width:min(720px,100%)}
+.pickgrid .stu.psel{border-color:#ffc21a;background:#fffbe8;position:relative}
+.pickgrid .stu.psel .nm{color:#b07800}
+.pickgrid .stu .pcnt{position:absolute;top:-10px;right:-8px;background:#ff8a00;color:#fff;border-radius:999px;
+  min-width:30px;height:30px;line-height:30px;font-size:17px;padding:0 6px;box-shadow:0 2px 0 rgba(0,0,0,.15)}
+.pickgrid .stu .pminus{position:absolute;top:-10px;left:-8px;background:#fff;border:2px solid #ffc21a;color:#b07800;
+  border-radius:999px;width:30px;height:30px;line-height:25px;font-size:22px}
+.pickgrid .stu.cpk{position:relative}
+.pickgrid .stu .pcnt.cl{background:var(--orange)}
+.pickgrid .stu.cpk .pminus{border-color:var(--orange);color:#c9741c}
 .pickgrid .stu.lsel{border-color:#ff7a96;background:#fff5f7}
 .pickgrid .stu.lsel .nm{color:#d23d63}
 /* 청소 대상 고르기 그리드 — 한 화면에 많이 보이게 */
@@ -368,6 +384,7 @@ textarea{min-height:30vh; line-height:1.55; resize:vertical}
     </svg>
     <div class="title">오늘의 확인<small id="klassName">우리 반</small></div>
     <div class="spacer"></div>
+    <button class="btn ghost" id="btnPraise">🌟 칭찬 스티커</button>
     <button class="btn ghost" id="btnNotice">📢 알림판</button>
     <button class="btn ghost" id="btnSetting">⚙️ 설정</button>
   </div>
@@ -439,6 +456,7 @@ textarea{min-height:30vh; line-height:1.55; resize:vertical}
   <div class="foot">
     <button class="btn" id="btnCleanMore">➕ 걸린 친구 더 넣기</button>
     <button class="btn" id="btnLunch">🍱 점심시간 없는 친구</button>
+    <button class="btn" id="btnPraise2">🌟 칭찬 스티커</button>
     <button class="btn" id="btnCleanAgain">🎲 다시 뽑기</button>
     <button class="btn" id="btnCleanCopy">📋 명단 복사</button>
     <button class="btn primary" id="btnCloseClean">닫기</button>
@@ -456,13 +474,44 @@ textarea{min-height:30vh; line-height:1.55; resize:vertical}
     <div class="seg" id="cleanSeg"></div>
     <p class="hint" id="cleanWho"></p>
     <p class="hint"><b>② 이름을 눌러 넣거나 뺄 수 있어요.</b> 숙제와 상관없이 청소할 친구도 넣으세요 🙂<br>
-      이름 위 <b>⚠️2개</b>는 고른 항목 중 「안 낸 것·걸린 것」이 몇 가지인지예요.</p>
+      이름 위 <b>⚠️2개</b>는 고른 항목 중 「안 낸 것·걸린 것」이 몇 가지인지예요. 2개면 <b>청소도 2곳(🧹×2)</b>으로 골라져요.<br>
+      고른 이름을 <b>한 번 더 누르면 구역이 1곳씩 늘고</b>, 왼쪽 위 <b>－</b>로 줄이거나 빼요.</p>
     <div class="pickgrid" id="cleanStus" style="margin-bottom:6px"></div>
     <div class="row end">
       <button class="btn" id="btnCancelClean">취소</button>
       <div class="spacer"></div>
       <button class="btn green" id="btnAddClean" hidden>➕ 이어서 더하기</button>
       <button class="btn primary" id="btnDoClean">🧹 새로 정하기</button>
+    </div>
+  </div>
+</div>
+
+<!-- 🌟 칭찬 스티커 큰 화면 -->
+<div class="show" id="praiseShow">
+  <h2>🌟 <span>칭찬 스티커</span> 받을 친구 🌟</h2>
+  <div class="sub" id="praiseSub"></div>
+  <div class="clean" id="praiseBox"></div>
+  <div class="foot">
+    <button class="btn" id="btnPraiseEdit">✏️ 고치기·지우기</button>
+    <button class="btn" id="btnPraiseClear">🧽 다 줬어요 (모두 지우기)</button>
+    <button class="btn" id="btnPraiseCopy">📋 명단 복사</button>
+    <button class="btn primary" id="btnClosePraise">닫기</button>
+  </div>
+</div>
+
+<!-- 🌟 칭찬 스티커 고르기 -->
+<div class="modal" id="mPraise">
+  <div class="sheet">
+    <h3>🌟 칭찬 스티커 받을 친구</h3>
+    <p class="hint">이름을 <b>누를 때마다 스티커가 1개씩</b> 늘어요 (⭐×2, ⭐×3 …).<br>
+      잘못 눌렀거나 스티커를 줬으면 이름 왼쪽 위 <b>－</b> 로 지우세요. 지울 때까지 날짜가 바뀌어도 남아 있어요.</p>
+    <div class="seg"><button class="ghost" id="btnPraiseNone">🧽 모두 지우기</button></div>
+    <p class="hint" id="praiseWho"></p>
+    <div class="pickgrid" id="praiseStus" style="margin-bottom:6px"></div>
+    <div class="row end foot">
+      <button class="btn" id="btnCancelPraise">취소</button>
+      <div class="spacer"></div>
+      <button class="btn primary" id="btnSavePraise">🌟 정했어요</button>
     </div>
   </div>
 </div>
@@ -649,6 +698,7 @@ function normalize(d){
   d.cleanHist=d.cleanHist||{};   // {학생id:[구역id, ...] 최근 순}
   d.clean=d.clean||null;         // 마지막 배정 결과
   d.lunch=d.lunch&&Array.isArray(d.lunch.ids)? d.lunch : null;   // 오늘 점심시간이 없는 친구 {at, ids}
+  d.praise=d.praise&&d.praise.c&&typeof d.praise.c==='object'? d.praise : null;   // 🌟 칭찬 스티커 {at:마지막으로 고친 날, c:{학생id:개수}} — 지울 때까지 남음
   d.cleanSel=Array.isArray(d.cleanSel)? d.cleanSel : [];   // 청소 대상을 뽑을 항목들
   /* 📢 알림판 {lines:[{t,star,c:글자색}], fs:글씨 배율, daily:매일 비우기, at:마지막으로 고친 날} */
   const n=d.notice||{}; d.notice={lines:Array.isArray(n.lines)? n.lines.map(l=>({t:String(l.t||''), star:!!l.star, e:String(l.e||''), c:(l.c!==undefined? String(l.c) : (l.star?'red':''))})) : [],
@@ -1008,6 +1058,13 @@ function rosterText(){ return S.students.map(s=>`${s.no}. ${s.name}`).join('\n')
 
 /* ── 청소 담당 정하기 ── */
 let cleanPick=new Set();  // 실제 청소 대상(선생님이 자유롭게 넣고 뺀다)
+/* 한 친구가 맡을 구역 수: 고른 항목 중 못 한 가짓수만큼(구역 수까지). 카드를 누를 때마다 +1, －로 줄이기 */
+let cleanN={}, cleanManual=new Set();
+const missCnt=s=>cleanItems().filter(it=>flagged(s,it)).length;
+function assignedCnt(sid){ let n=0; if(S.clean && S.clean.at===today()) Object.values(S.clean.by||{}).forEach(l=>{ if((l||[]).includes(sid)) n++; }); return n; }
+const maxN=()=>Math.max(1,S.areas.length);
+const wantN=sid=>Math.min(maxN(), cleanN[sid]||1);
+function autoN(s){ if(cleanManual.has(s.id)) return; cleanN[s.id]=Math.min(maxN(), Math.max(1, missCnt(s), assignedCnt(s.id))); }
 
 /* 청소 대상을 뽑을 항목 — 선생님이 여러 개 고른다(S.cleanSel). 고른 항목 중 하나라도 걸리면 대상 */
 const cleanItems=()=>S.items.filter(it=>S.cleanSel.includes(it.id));
@@ -1023,43 +1080,43 @@ function areaScore(sid, aid){
   const i=h.indexOf(aid);
   return i===-1 ? 99 : i;      // 한 번도 안 했으면 가장 좋은 점수
 }
+/* list=[{s,need}] — need개 구역을 서로 다르게 준다. 한 바퀴씩 돌아서(모두 1곳 → 2곳째 …) 골고루 */
 function assignClean(list, base){
-  const targets=shuffle(list.slice());
+  const targets=shuffle(list.slice()), placed=[];
   const load={}; S.areas.forEach(a=>load[a.id]=(base&&base[a.id]? base[a.id].slice():[]));
-  if(!S.areas.length || !targets.length) return {by:load, targets};
-  targets.forEach(s=>{
-    const cand=S.areas.slice();
+  if(!S.areas.length || !targets.length) return {by:load, placed};
+  const rounds=Math.max(...targets.map(t=>t.need));
+  for(let r=0;r<rounds;r++) targets.forEach(({s,need})=>{
+    if(need<=r) return;
+    const cand=S.areas.filter(a=>!load[a.id].includes(s.id));   // 같은 구역 두 번은 안 됨
+    if(!cand.length) return;
     const open=cand.filter(a=>load[a.id].length < a.cap);
     const pool=open.length? open : cand;             // 자리가 다 차면 골고루 더 넣는다
     shuffle(pool);
     pool.sort((a,b)=> areaScore(s.id,b.id)-areaScore(s.id,a.id) || load[a.id].length-load[b.id].length);
-    load[pool[0].id].push(s.id);
+    load[pool[0].id].push(s.id); placed.push([s.id,pool[0].id]);
   });
-  return {by:load, targets};
+  return {by:load, placed};
 }
 /* mode='new' 새로 정하기 / mode='add' 이미 정해진 배정은 그대로 두고 새로 걸린 친구만 덧붙이기 */
 function doClean(mode){
   if(!S.areas.length){ toast('먼저 ⚙️ 설정에서 청소구역을 넣어주세요 🙂'); return; }
   const keep = mode==='add' && S.clean && S.clean.at===today() ? S.clean.by : null;
-  const already=new Set();
-  if(keep) Object.values(keep).forEach(l=>(l||[]).forEach(id=>already.add(id)));
-  const t=S.students.filter(s=>cleanPick.has(s.id) && !already.has(s.id));
+  const t=S.students.filter(s=>cleanPick.has(s.id)).map(s=>({s, need:wantN(s.id)-(keep? assignedCnt(s.id) : 0)})).filter(x=>x.need>0);
   if(!t.length){
     if(keep){ toast('새로 더할 친구가 없어요 🙂'); openClean(); return; }
     toast('청소할 친구를 골라주세요 🙂'); return;
   }
-  const {by}=assignClean(t, keep);
-  // 이력 기록(최근 3개만 기억) — 이번에 새로 들어간 친구만
-  Object.entries(by).forEach(([aid,list])=>list.forEach(sid=>{
-    if(already.has(sid)) return;
-    const h=S.cleanHist[sid]||[]; h.unshift(aid); S.cleanHist[sid]=h.slice(0,3);
-  }));
-  S.clean={at:today(), n:already.size+t.length, by};
+  const {by,placed}=assignClean(t, keep);
+  // 이력 기록(최근 3개만 기억) — 이번에 새로 들어간 자리만
+  placed.forEach(([sid,aid])=>{ const h=S.cleanHist[sid]||[]; h.unshift(aid); S.cleanHist[sid]=h.slice(0,3); });
+  S.clean={at:today(), n:new Set(Object.values(by).flat()).size, by};
   save(); openClean();
 }
 function openClean(){
   const c=S.clean; if(!c) return;
-  $('#cleanSub').innerHTML=`${c.at} · 모두 <b>${c.n||0}명</b> &nbsp;·&nbsp; 이름을 누르면 구역을 옮길 수 있어요 ✏️`;
+  const multi=S.students.filter(s=>assignedCnt(s.id)>1).length;
+  $('#cleanSub').innerHTML=`${c.at} · 모두 <b>${c.n||0}명</b>${multi?` (2곳 이상 하는 친구 ${multi}명)`:''} &nbsp;·&nbsp; 이름을 누르면 구역을 옮길 수 있어요 ✏️`;
   const box=$('#cleanBox'); box.innerHTML='';
   S.areas.forEach(a=>{
     const list=c.by[a.id]||[];
@@ -1068,7 +1125,7 @@ function openClean(){
       (list.length
         ? `<div class="who">${list.map(id=>{const s=S.students.find(x=>x.id===id); return `<b data-sid="${id}">${esc(label(s))}</b>`;}).join('')}</div>`
         : '<div class="none">오늘은 없어요 🙂</div>');
-    d.querySelectorAll('.who b').forEach(el=>el.onclick=()=>openMove(el.dataset.sid));
+    d.querySelectorAll('.who b').forEach(el=>el.onclick=()=>openMove(el.dataset.sid, a.id));
     box.appendChild(d);
   });
   /* 🍱 오늘 점심시간이 없어요 — 청소와 따로 고른다 */
@@ -1080,6 +1137,7 @@ function openClean(){
       : '<div class="none">오늘은 없어요 🙂 (눌러서 넣기)</div>');
   ld.querySelectorAll('.who b, .none').forEach(el=>el.onclick=openLunch);
   box.appendChild(ld);
+  const pc=praiseBoxEl(); if(praiseList().length) box.appendChild(pc);
   $('#cleanShow').classList.add('on');
   fitClean();
 }
@@ -1100,6 +1158,7 @@ function drawCleanSeg(){
     S.cleanSel=ids; save();
     const keep=[...cleanPick].filter(id=>!old.has(id));
     cleanPick=new Set([...keep, ...cleanTargets().map(s=>s.id), ...assignedToday()]);
+    S.students.forEach(autoN);
     drawCleanSeg();
   };
   S.items.forEach(it=>{
@@ -1120,9 +1179,9 @@ function drawCleanSeg(){
 
   const done=assignedToday();                       /* 오늘 이미 청소로 정해진 친구 */
   const chosen=S.students.filter(s=>cleanPick.has(s.id));
-  const added=chosen.filter(s=>!done.has(s.id));
+  const added=chosen.filter(s=>wantN(s.id)>assignedCnt(s.id));
   $('#cleanWho').innerHTML = chosen.length
-    ? `청소할 친구 <b>${chosen.length}명</b> : ${chosen.map(s=>esc(s.name)).join(', ')}`
+    ? `청소할 친구 <b>${chosen.length}명</b> : ${chosen.map(s=>esc(s.name)+(wantN(s.id)>1?` <b>×${wantN(s.id)}</b>`:'')).join(', ')}`
       + (done.size? `<br>이미 정해진 <b>${done.size}명</b> · 새로 더할 <b>${added.length}명</b>` : '')
     : '아직 아무도 안 골랐어요. 아래에서 이름을 눌러주세요 🙂';
   const addBtn=$('#btnAddClean');
@@ -1131,13 +1190,20 @@ function drawCleanSeg(){
 
   const box=$('#cleanStus'); box.innerHTML='';
   S.students.forEach(s=>{
-    const on=cleanPick.has(s.id);
-    const cnt=cleanItems().filter(it=>flagged(s,it)).length;  /* 고른 항목 중 안 낸 것·걸린 것 가짓수 */
+    const on=cleanPick.has(s.id), n=wantN(s.id);
+    const cnt=missCnt(s);  /* 고른 항목 중 안 낸 것·걸린 것 가짓수 */
     const b=document.createElement('button');
-    b.className='stu '+(on?'sel':'off');
-    b.innerHTML=(S.animal?`<div class="an">${animalOf(s)}</div>`:'')+
+    b.className='stu '+(on?'sel cpk':'off');
+    b.innerHTML=(on?`<span class="pminus">－</span><span class="pcnt cl">🧹${n>1?'×'+n:''}</span>`:'')+(S.animal?`<div class="an">${animalOf(s)}</div>`:'')+
       `<div class="no">${done.has(s.id)?'🧹 하는 중':cnt?`⚠️${cnt}개`:s.no+'번'}</div><div class="nm">${esc(s.name)}</div>`;
-    b.onclick=()=>{ on? cleanPick.delete(s.id) : cleanPick.add(s.id); drawCleanSeg(); };
+    b.onclick=e=>{
+      cleanManual.add(s.id);
+      if(!on){ cleanPick.add(s.id); cleanN[s.id]=Math.max(1,Math.min(maxN(),cnt||1)); }
+      else if(e.target.closest('.pminus')){ if(n>1) cleanN[s.id]=n-1; else cleanPick.delete(s.id); }
+      else if(n<maxN()) cleanN[s.id]=n+1;
+      else toast(`구역이 ${maxN()}곳이라 더는 못 넣어요 🙂`);
+      drawCleanSeg();
+    };
     box.appendChild(b);
   });
 }
@@ -1156,6 +1222,7 @@ function openCleanPick(){
   if(!S.cleanSel.length && S.active) S.cleanSel=[S.active];
   cleanPick=new Set(cleanTargets().map(s=>s.id));
   assignedToday().forEach(id=>cleanPick.add(id));
+  cleanN={}; cleanManual=new Set(); S.students.forEach(autoN);
   drawCleanSeg(); $('#mClean').classList.add('on');
 }
 $('#btnClean').onclick=openCleanPick;
@@ -1164,7 +1231,7 @@ $('#btnCancelClean').onclick=()=>$('#mClean').classList.remove('on');
 $('#btnDoClean').onclick=()=>{ $('#mClean').classList.remove('on'); doClean('new'); };
 $('#btnAddClean').onclick=()=>{ $('#mClean').classList.remove('on'); doClean('add'); };
 $('#btnCleanAgain').onclick=()=>{
-  assignedToday().forEach(id=>cleanPick.add(id));
+  assignedToday().forEach(id=>{ cleanPick.add(id); cleanN[id]=Math.max(cleanN[id]||1, assignedCnt(id)); });
   doClean('new');
 };
 $('#btnCloseClean').onclick=()=>$('#cleanShow').classList.remove('on');
@@ -1174,8 +1241,83 @@ $('#btnCleanCopy').onclick=async ()=>{
     const list=(c.by[a.id]||[]).map(id=>{const s=S.students.find(x=>x.id===id); return s?s.name:'';});
     return `${a.emoji} ${a.name} : ${list.length? list.join(', ') : '-'}`;
   }).join('\n')+(()=>{const l=lunchToday().map(id=>{const s=S.students.find(x=>x.id===id); return s?s.name:'';}).filter(Boolean);
-    return l.length? `\n🍱 점심시간 없음 : ${l.join(', ')}` : '';})();
+    return l.length? `\n🍱 점심시간 없음 : ${l.join(', ')}` : '';})()+praiseCopyLine();
   try{ await navigator.clipboard.writeText(txt); toast('청소 명단을 복사했어요 📋'); }
+  catch(e){ toast('복사가 안 됐어요 😢'); }
+};
+
+/* ── 🌟 칭찬 스티커 (한 친구가 여러 개 받을 수 있음, 오늘 하루만) ── */
+let praisePick={};
+function praiseToday(){
+  if(!S.praise) return {};
+  const o={}; for(const id in S.praise.c){ if(S.praise.c[id]>0 && S.students.some(s=>s.id===id)) o[id]=S.praise.c[id]; } return o;
+}
+function praiseList(){ const c=praiseToday(); return S.students.filter(s=>c[s.id]).map(s=>({s,n:c[s.id]})); }
+/* 지울 때까지 남아 있으니 제목에 날짜를 안 붙인다 */
+const starTxt=n=>n>1? `⭐×${n}` : '⭐';
+function praiseBoxEl(){
+  const L=praiseList(), tot=L.reduce((t,x)=>t+x.n,0);
+  const d=document.createElement('div'); d.className='cbox praise';
+  d.innerHTML=`<h3>🌟 칭찬 스티커 받아요~ <span>${L.length}명 · ${tot}개</span></h3>`+
+    (L.length
+      ? `<div class="who">${L.map(({s,n})=>`<b>${esc(label(s))}<i>${starTxt(n)}</i></b>`).join('')}</div>`
+      : '<div class="none">아직 없어요 🙂 (눌러서 넣기)</div>');
+  d.querySelectorAll('.who b, .none').forEach(el=>el.onclick=openPraise);
+  return d;
+}
+function praiseCopyLine(){ const L=praiseList(); return L.length? `\n🌟 칭찬 스티커 : ${L.map(({s,n})=>s.name+(n>1?` ${n}개`:'')).join(', ')}` : ''; }
+function openPraiseShow(){
+  const L=praiseList(), tot=L.reduce((t,x)=>t+x.n,0);
+  $('#praiseSub').innerHTML=L.length? `${today()} · <b>${L.length}명</b>에게 스티커 <b>${tot}개</b> 🎉` : `${today()} · 이름을 눌러 칭찬 스티커를 주세요`;
+  const box=$('#praiseBox'); box.innerHTML=''; box.appendChild(praiseBoxEl());
+  $('#praiseShow').classList.add('on');
+  let sc=1; box.style.setProperty('--sc',sc);
+  while(box.scrollHeight > box.clientHeight+2 && sc>0.5){ sc=Math.round((sc-0.05)*100)/100; box.style.setProperty('--sc',sc); }
+}
+function openPraise(){ praisePick={...praiseToday()}; drawPraise(); $('#mPraise').classList.add('on'); }
+function drawPraise(){
+  const chosen=S.students.filter(s=>praisePick[s.id]>0), tot=chosen.reduce((t,s)=>t+praisePick[s.id],0);
+  $('#praiseWho').innerHTML=chosen.length
+    ? `칭찬 스티커 <b>${chosen.length}명 · ${tot}개</b> : ${chosen.map(s=>esc(s.name)+(praisePick[s.id]>1?' ×'+praisePick[s.id]:'')).join(', ')}`
+    : '아직 아무도 없어요. 아래에서 이름을 눌러주세요 🙂';
+  const box=$('#praiseStus'); box.innerHTML='';
+  S.students.forEach(s=>{
+    const n=praisePick[s.id]||0;
+    const b=document.createElement('button');
+    b.className='stu '+(n?'psel':'off');
+    b.innerHTML=(n?`<span class="pminus">－</span><span class="pcnt">⭐${n>1?n:''}</span>`:'')+(S.animal?`<div class="an">${animalOf(s)}</div>`:'')+
+      `<div class="no">${s.no}번</div><div class="nm">${esc(s.name)}</div>`;
+    b.onclick=e=>{
+      if(e.target.closest('.pminus')){ praisePick[s.id]=n-1; if(praisePick[s.id]<=0) delete praisePick[s.id]; }
+      else praisePick[s.id]=Math.min(99,n+1);
+      drawPraise();
+    };
+    box.appendChild(b);
+  });
+}
+$('#btnPraise').onclick=()=>{ if(praiseList().length) openPraiseShow(); else openPraise(); };
+$('#btnPraise2').onclick=openPraise;
+$('#btnPraiseEdit').onclick=openPraise;
+$('#btnClosePraise').onclick=()=>$('#praiseShow').classList.remove('on');
+$('#btnPraiseClear').onclick=()=>{
+  if(!praiseList().length){ $('#praiseShow').classList.remove('on'); return; }
+  const b=$('#btnPraiseClear');
+  if(!b.dataset.c){ b.dataset.c=1; b.textContent='한 번 더 누르면 모두 지워져요'; setTimeout(()=>{ b.dataset.c=''; b.textContent='🧽 다 줬어요 (모두 지우기)'; },3000); return; }
+  b.dataset.c=''; b.textContent='🧽 다 줬어요 (모두 지우기)';
+  S.praise=null; save(); $('#praiseShow').classList.remove('on'); toast('칭찬 스티커 명단을 지웠어요 🧽');
+  if($('#cleanShow').classList.contains('on')) openClean();
+};
+$('#btnPraiseNone').onclick=()=>{ praisePick={}; drawPraise(); };
+$('#btnCancelPraise').onclick=()=>$('#mPraise').classList.remove('on');
+$('#btnSavePraise').onclick=()=>{
+  const c={}; for(const id in praisePick) if(praisePick[id]>0) c[id]=praisePick[id];
+  S.praise={at:today(), c}; save(); $('#mPraise').classList.remove('on');
+  if($('#cleanShow').classList.contains('on')) openClean();
+  if(Object.keys(c).length) openPraiseShow(); else $('#praiseShow').classList.remove('on');
+};
+$('#btnPraiseCopy').onclick=async ()=>{
+  const t=praiseCopyLine().trim(); if(!t){ toast('아직 칭찬 스티커 받은 친구가 없어요'); return; }
+  try{ await navigator.clipboard.writeText(`[${today()}] `+t); toast('칭찬 스티커 명단을 복사했어요 📋'); }
   catch(e){ toast('복사가 안 됐어요 😢'); }
 };
 
@@ -1216,32 +1358,38 @@ $('#btnSaveLunch').onclick=()=>{
 };
 
 /* ── 배정 후 손으로 고치기 ── */
-let moveSid=null;
-function openMove(sid){
+let moveSid=null, moveFrom=null;
+function openMove(sid, from){
   moveSid=sid;
   const s=S.students.find(x=>x.id===sid); if(!s) return;
-  const curId=Object.keys(S.clean.by).find(aid=>(S.clean.by[aid]||[]).includes(sid));
+  const curId=from||Object.keys(S.clean.by).find(aid=>(S.clean.by[aid]||[]).includes(sid));
+  moveFrom=curId;
   $('#moveTitle').textContent=`${S.animal?animalOf(s)+' ':''}${s.name}`;
   const box=$('#moveList'); box.innerHTML='';
   S.areas.forEach(a=>{
     const n=(S.clean.by[a.id]||[]).length;
     const b=document.createElement('button');
+    const also=a.id!==curId && (S.clean.by[a.id]||[]).includes(sid);
     b.className='movebtn'+(a.id===curId?' on':'');
-    b.innerHTML=`${a.emoji} ${esc(a.name)} <span>${n}/${a.cap}명${a.id===curId?' · 지금 여기':''}</span>`;
+    b.innerHTML=`${a.emoji} ${esc(a.name)} <span>${n}/${a.cap}명${a.id===curId?' · 지금 여기':also?' · 여기도 하는 중':''}</span>`;
     b.onclick=()=>{ moveTo(sid, a.id); $('#mMove').classList.remove('on'); };
     box.appendChild(b);
   });
   $('#mMove').classList.add('on');
 }
+/* 누른 구역(moveFrom)에서만 빼고 aid로 옮긴다 — 다른 구역도 하는 친구는 그쪽은 그대로 */
 function moveTo(sid, aid){
-  Object.keys(S.clean.by).forEach(k=>{ S.clean.by[k]=(S.clean.by[k]||[]).filter(x=>x!==sid); });
-  if(aid){
+  if(aid && aid===moveFrom) return;
+  if(moveFrom) S.clean.by[moveFrom]=(S.clean.by[moveFrom]||[]).filter(x=>x!==sid);
+  else Object.keys(S.clean.by).forEach(k=>{ S.clean.by[k]=(S.clean.by[k]||[]).filter(x=>x!==sid); });
+  if(aid && !(S.clean.by[aid]||[]).includes(sid)){
     S.clean.by[aid]=(S.clean.by[aid]||[]).concat([sid]);
     const h=(S.cleanHist[sid]||[]); h[0]=aid; S.cleanHist[sid]=h.slice(0,3);
   }
-  S.clean.n=Object.values(S.clean.by).flat().length;
+  S.clean.n=new Set(Object.values(S.clean.by).flat()).size;
   save(); openClean();
 }
+$('#btnMoveOut').textContent='이 구역에서 빼기';
 $('#btnMoveOut').onclick=()=>{ moveTo(moveSid, null); $('#mMove').classList.remove('on'); };
 $('#btnCloseMove').onclick=()=>$('#mMove').classList.remove('on');
 
@@ -1429,7 +1577,7 @@ $('#btnCopy').onclick=async ()=>{
 
 $$('.modal').forEach(m=>m.addEventListener('click',e=>{ if(e.target===m) m.classList.remove('on'); }));
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'){ closeShow(); $('#noticeShow').classList.remove('on'); if(!$('#mMove').classList.contains('on')) $('#cleanShow').classList.remove('on'); $$('.modal').forEach(m=>m.classList.remove('on')); }
+  if(e.key==='Escape'){ closeShow(); $('#noticeShow').classList.remove('on'); if(!$('#mPraise').classList.contains('on')) $('#praiseShow').classList.remove('on'); if(!$('#mMove').classList.contains('on')) $('#cleanShow').classList.remove('on'); $$('.modal').forEach(m=>m.classList.remove('on')); }
 });
 
 let toastTimer;
