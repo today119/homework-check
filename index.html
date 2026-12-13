@@ -93,16 +93,17 @@ header{
 
 /* ── 학생 카드 ── */
 main{padding:8px 12px 120px}
-.grid{display:grid; gap:12px; grid-template-columns:repeat(auto-fill,minmax(clamp(146px,14.5vw,225px),1fr))}
+/* --gs: 아이들 전원이 한 화면에 들어가게 자동으로 줄이는 배율(fitGrid) */
+.grid{--gs:1; display:grid; gap:calc(12px * var(--gs)); grid-template-columns:repeat(auto-fill,minmax(calc(clamp(146px,14.5vw,225px) * var(--gs)),1fr))}
 .stu{
-  position:relative; border-radius:20px; padding:.55em .4em .6em; background:var(--card);
+  position:relative; border-radius:20px; padding:calc(.55em * var(--gs)) .4em calc(.6em * var(--gs)); background:var(--card);
   border:3px solid var(--line); box-shadow:var(--shadow);
   display:flex; flex-direction:column; align-items:center; gap:1px;
   transition:transform .08s, opacity .2s, background .2s, border-color .2s;
 }
-.stu .an{font-size:clamp(22px,3.1vh,36px); line-height:1.1}
-.stu .no{font-size:clamp(12px,1.5vh,17px); color:var(--sub); opacity:.85}
-.stu .nm{font-size:clamp(26px,4.1vh,48px); line-height:1.1; letter-spacing:-.5px}
+.stu .an{font-size:calc(clamp(22px,3.1vh,36px) * var(--gs)); line-height:1.1}
+.stu .no{font-size:calc(clamp(12px,1.5vh,17px) * max(var(--gs),.8)); color:var(--sub); opacity:.85}
+.stu .nm{font-size:calc(clamp(26px,4.1vh,48px) * var(--gs)); line-height:1.1; letter-spacing:-.5px}
 .stu:active{transform:scale(.95)}
 .stu::after{
   position:absolute; top:-8px; right:-6px; font-size:clamp(16px,2.1vh,23px);
@@ -785,7 +786,17 @@ function render(){
     : (todo ? `아직 <b>${todo}</b>명` : `모두 냈어요 <b>🎉</b>`);
   /* 「걸린 것」 항목에선 "모두 냈어요"(전원 체크)가 위험하다 — 대신 지우기로 */
   $('#btnAllDone').textContent = mk ? '걸린 친구 지우기' : '모두 냈어요';
+  fitGrid();
 }
+/* 아이들 카드가 화면 아래(고정 바 위)를 넘치면 조금씩 줄여서 전원이 한 화면에 (아내 12/14 「한 화면에 다 안 보여」) */
+function fitGrid(){
+  const g=$('#grid'); if(!g||!g.children.length) return;
+  let gs=1; g.style.setProperty('--gs',gs);
+  const dock=$('#dock');
+  const over=()=> g.getBoundingClientRect().bottom + window.scrollY > window.innerHeight - (dock.hidden?0:dock.offsetHeight) - 6;
+  while(over() && gs>0.4){ gs=Math.round((gs-0.04)*100)/100; g.style.setProperty('--gs',gs); }
+}
+window.addEventListener('resize',()=>fitGrid());
 
 function svgEmptyDesk(){
   return `<svg viewBox="0 0 200 140" aria-hidden="true">
