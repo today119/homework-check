@@ -122,6 +122,10 @@ main{padding:8px 12px 120px}
 .stu.caught{border-color:#f39191; background:#fff4f4}
 .stu.caught .nm{color:#d9534f}
 .stu.caught::after{content:'🙊'}
+/* 걸린 횟수(떠듦 등 여러 번) — 12/14 아내 */
+.stu .times{display:inline-block; margin-top:2px; background:#d9534f; color:#fff; border-radius:999px; padding:0 .55em; font-size:calc(clamp(15px,2vh,22px) * max(var(--gs),.8)); line-height:1.5}
+.stu .minus{position:absolute; top:-11px; left:-9px; width:34px; height:34px; border-radius:50%; border:3px solid #f39191; background:#fff; color:#d9534f; font-size:22px; font-weight:bold; line-height:28px; text-align:center; padding:0; box-shadow:0 1px 3px rgba(0,0,0,.18); z-index:2}
+.times-big{display:inline-block; margin-left:.25em; background:#d9534f; color:#fff; border-radius:999px; padding:0 .4em; font-size:.6em; vertical-align:middle}
 
 /* ── 아래 고정 바 ── */
 .dock{
@@ -718,6 +722,9 @@ const isMark=it=>it&&it.kind==='mark';
 /* 이름이 뜨는 친구 — 내는 것은 「안 낸 친구」, 걸린 것은 「걸린 친구」 */
 const flagged=(s,it)=> isMark(it) ? !!it.done[s.id] : !it.done[s.id];
 const todoOf=it=>S.students.filter(s=>flagged(s,it));
+/* 걸린 것은 여러 번 걸릴 수 있다: done[id]=횟수 (옛 데이터 1 그대로 1번) */
+const cntOf=(s,it)=> isMark(it) ? (Math.max(0, +it.done[s.id]||0)) : 0;
+const timesTxt=(s,it)=>{ const n=cntOf(s,it); return n>1? ` (${n}번)` : ''; };
 const label=s=>S.numOnly? s.no+'번' : s.name;
 function esc(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 
@@ -768,9 +775,17 @@ function render(){
     const done=!!it.done[s.id];
     const b=document.createElement('button');
     b.className='stu '+(mk ? (done?'caught':'ok') : (done?'done':'todo'));
+    const n=cntOf(s,it);
     b.innerHTML=(S.animal?`<div class="an">${animalOf(s)}</div>`:'')+
-      `<div class="no">${s.no}번</div><div class="nm">${esc(s.name)}</div>`;
-    b.onclick=()=>{ if(done) delete it.done[s.id]; else it.done[s.id]=1; save(); render(); };
+      `<div class="no">${s.no}번</div><div class="nm">${esc(s.name)}</div>`+
+      (mk&&n? `<div class="times">${n}번</div><span class="minus" title="한 번 빼기">－</span>` : '');
+    /* 걸린 것: 누를 때마다 +1, 왼쪽 위 －로 한 번씩 빼기 · 내는 것: 눌러서 냄/안 냄 */
+    b.onclick=e=>{
+      if(mk){
+        if(e.target.classList.contains('minus')){ if(n>1) it.done[s.id]=n-1; else delete it.done[s.id]; }
+        else it.done[s.id]=n+1;
+      } else { if(done) delete it.done[s.id]; else it.done[s.id]=1; }
+      save(); render(); };
     g.appendChild(b);
   });
 
@@ -851,7 +866,7 @@ function drawShow(){
     confettiOff();
     let h='<table><thead><tr><th>이름</th>'+its.map(i=>`<th>${iconOf(i)} ${esc(i.name)}</th>`).join('')+'</tr></thead><tbody>';
     rows.forEach(s=>{
-      const cells=its.map(i=>flagged(s,i)?'<td class="x">✗</td>':'<td class="o">·</td>');
+      const cells=its.map(i=>flagged(s,i)?`<td class="x">✗${cntOf(s,i)>1?cntOf(s,i):''}</td>`:'<td class="o">·</td>');
       const an=S.animal? animalOf(s)+' ' : '';
       h+=`<tr class="hasx"><td>${an}${s.no}. ${esc(label(s))}</td>${cells.join('')}</tr>`;
     });
@@ -872,7 +887,7 @@ function drawShow(){
     box.innerHTML=`<div class="allclear"><div class="emo">🎉</div><div class="txt">${mk?'오늘은 걸린 친구가 없어요!':'우리 반 모두 다 했어요!'}</div></div>`;
   }else{
     confettiOff();
-    box.innerHTML=todo.map(s=>`<b>${S.animal?`<i>${animalOf(s)}</i>`:''}${esc(label(s))}</b>`).join('');
+    box.innerHTML=todo.map(s=>`<b>${S.animal?`<i>${animalOf(s)}</i>`:''}${esc(label(s))}${cntOf(s,it)>1?`<span class="times-big">${cntOf(s,it)}번</span>`:''}</b>`).join('');
   }
 }
 
@@ -1084,7 +1099,7 @@ function rosterText(){ return S.students.map(s=>`${s.no}. ${s.name}`).join('\n')
 let cleanPick=new Set();  // 실제 청소 대상(선생님이 자유롭게 넣고 뺀다)
 /* 한 친구가 맡을 구역 수: 고른 항목 중 못 한 가짓수만큼(구역 수까지). 카드를 누를 때마다 +1, －로 줄이기 */
 let cleanN={}, cleanManual=new Set();
-const missCnt=s=>cleanItems().filter(it=>flagged(s,it)).length;
+const missCnt=s=>cleanItems().reduce((a,it)=>a+(flagged(s,it)? Math.max(1,cntOf(s,it)) : 0),0);   /* 걸린 것은 횟수만큼 */
 function assignedCnt(sid){ let n=0; if(S.clean && S.clean.at===today()) Object.values(S.clean.by||{}).forEach(l=>{ if((l||[]).includes(sid)) n++; }); return n; }
 const maxN=()=>Math.max(1,S.areas.length);
 const wantN=sid=>Math.min(maxN(), cleanN[sid]||1);
@@ -1521,7 +1536,8 @@ function encodeBackup(){
   const idx={}; S.students.forEach((s,i)=>idx[s.id]=i);
   const payload={v:3, k:S.klass, n:S.students.map(s=>s.name),
     i:S.items.map(it=>({n:it.name, t:isMark(it)?1:0, e:it.icon||'',
-      d:Object.keys(it.done).map(k=>idx[k]).filter(v=>v!==undefined)})),
+      d:Object.keys(it.done).map(k=>idx[k]).filter(v=>v!==undefined),
+      c:Object.keys(it.done).filter(k=>idx[k]!==undefined && +it.done[k]>1).map(k=>[idx[k],+it.done[k]])})),
     a:S.areas.map(x=>[x.emoji,x.name,x.cap]),
     h:S.students.map(s=>(S.cleanHist[s.id]||[]).map(aid=>S.areas.findIndex(x=>x.id===aid)).filter(v=>v>=0)),
     an:S.animal?1:0, no:S.numOnly?1:0};
@@ -1534,6 +1550,7 @@ function decodeBackup(code){
   const students=d.n.map((name,i)=>({id:uid(), no:i+1, name:String(name)}));
   const items=(d.i||[]).map(it=>{
     const done={}; (it.d||[]).forEach(i=>{ if(students[i]) done[students[i].id]=1; });
+    (it.c||[]).forEach(([i,n])=>{ if(students[i]) done[students[i].id]=+n||1; });
     return {id:uid(), name:it.n||'숙제', date:today(), kind:it.t?'mark':'todo', icon:it.e||'', done};
   });
   const areas=(d.a||[]).map(x=>({id:uid(), emoji:x[0]||'🧹', name:x[1]||'청소구역', cap:+x[2]||1}));
@@ -1593,7 +1610,7 @@ $('#btnCopy').onclick=async ()=>{
   const it=item(); if(!it) return;
   const todo=todoOf(it), mk=isMark(it);
   const txt = todo.length
-    ? `[${it.name}] ${mk?'걸린 친구':'아직 안 낸 친구'} ${todo.length}명\n`+todo.map(s=>`${s.no}. ${s.name}`).join('\n')
+    ? `[${it.name}] ${mk?'걸린 친구':'아직 안 낸 친구'} ${todo.length}명\n`+todo.map(s=>`${s.no}. ${s.name}${timesTxt(s,it)}`).join('\n')
     : `[${it.name}] ${mk?'걸린 친구가 없습니다 🎉':'모두 냈습니다 🎉'}`;
   try{ await navigator.clipboard.writeText(txt); toast('명단을 복사했어요 📋'); }
   catch(e){ toast('복사가 안 됐어요 😢'); }
