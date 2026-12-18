@@ -500,6 +500,7 @@ textarea{min-height:30vh; line-height:1.55; resize:vertical}
   <div class="sub" id="praiseSub"></div>
   <div class="clean" id="praiseBox"></div>
   <div class="foot">
+    <button class="btn" id="btnPraiseUndo" style="display:none">↩️ 되돌리기</button>
     <button class="btn" id="btnPraiseEdit">✏️ 고치기·지우기</button>
     <button class="btn" id="btnPraiseClear">🧽 다 줬어요 (모두 지우기)</button>
     <button class="btn" id="btnPraiseCopy">📋 명단 복사</button>
@@ -1287,7 +1288,7 @@ $('#btnCleanCopy').onclick=async ()=>{
 };
 
 /* ── 🌟 칭찬 스티커 (한 친구가 여러 개 받을 수 있음, 오늘 하루만) ── */
-let praisePick={};
+let praisePick={}, praiseUndo=[];
 function praiseToday(){
   if(!S.praise) return {};
   const o={}; for(const id in S.praise.c){ if(S.praise.c[id]>0 && S.students.some(s=>s.id===id)) o[id]=S.praise.c[id]; } return o;
@@ -1300,7 +1301,7 @@ function praiseBoxEl(){
   const d=document.createElement('div'); d.className='cbox praise';
   d.innerHTML=`<h3>🌟 칭찬 스티커 받아요~ <span>${L.length}명 · ${tot}개</span></h3>`+
     (L.length
-      ? `<div class="who">${L.map(({s,n})=>`<b>${esc(label(s))}<i>${starTxt(n)}</i></b>`).join('')}</div>`
+      ? `<div class="who">${L.map(({s,n})=>`<b data-sid="${s.id}">${esc(label(s))}<i>${starTxt(n)}</i></b>`).join('')}</div>`
       : '<div class="none">아직 없어요 🙂 (눌러서 넣기)</div>');
   d.querySelectorAll('.who b, .none').forEach(el=>el.onclick=openPraise);
   return d;
@@ -1308,12 +1309,29 @@ function praiseBoxEl(){
 function praiseCopyLine(){ const L=praiseList(); return L.length? `\n🌟 칭찬 스티커 : ${L.map(({s,n})=>s.name+(n>1?` ${n}개`:'')).join(', ')}` : ''; }
 function openPraiseShow(){
   const L=praiseList(), tot=L.reduce((t,x)=>t+x.n,0);
-  $('#praiseSub').innerHTML=L.length? `${today()} · <b>${L.length}명</b>에게 스티커 <b>${tot}개</b> 🎉` : `${today()} · 이름을 눌러 칭찬 스티커를 주세요`;
-  const box=$('#praiseBox'); box.innerHTML=''; box.appendChild(praiseBoxEl());
+  $('#praiseSub').innerHTML=L.length? `${today()} · <b>${L.length}명</b>에게 스티커 <b>${tot}개</b> 🎉<br><small>스티커를 받은 친구는 이름을 누르면 빠져요</small>` : `${today()} · 모두 받았어요! 🎉`;
+  const box=$('#praiseBox'); box.innerHTML=''; const el=praiseBoxEl(); box.appendChild(el);
+  el.querySelectorAll('.who b').forEach(b=>b.onclick=()=>praiseGive(b.dataset.sid));
+  el.querySelectorAll('.none').forEach(b=>b.onclick=openPraise);
+  $('#btnPraiseUndo').style.display=praiseUndo.length?'':'none';
   $('#praiseShow').classList.add('on');
   let sc=1; box.style.setProperty('--sc',sc);
   while(box.scrollHeight > box.clientHeight+2 && sc>0.5){ sc=Math.round((sc-0.05)*100)/100; box.style.setProperty('--sc',sc); }
 }
+/* 큰 화면에서 이름 누르기 = 스티커 받음 → 명단에서 빠짐 (되돌리기 가능) */
+function praiseGive(id){
+  if(!S.praise||!S.praise.c||!S.praise.c[id]) return;
+  const st=S.students.find(x=>x.id===id);
+  praiseUndo.push({id,n:S.praise.c[id]}); delete S.praise.c[id]; S.praise.at=today(); save();
+  toast(`${st?st.name:''} 스티커 받았어요 ✅`);
+  if($('#cleanShow').classList.contains('on')) openClean();
+  openPraiseShow();
+}
+$('#btnPraiseUndo').onclick=()=>{
+  const u=praiseUndo.pop(); if(!u) return;
+  if(!S.praise) S.praise={at:today(),c:{}};
+  S.praise.c[u.id]=u.n; save(); openPraiseShow(); toast('되돌렸어요 ↩️');
+};
 function openPraise(){ praisePick={...praiseToday()}; drawPraise(); $('#mPraise').classList.add('on'); }
 function drawPraise(){
   const chosen=S.students.filter(s=>praisePick[s.id]>0), tot=chosen.reduce((t,s)=>t+praisePick[s.id],0);
@@ -1337,13 +1355,13 @@ function drawPraise(){
 }
 $('#btnPraise').onclick=()=>{ if(praiseList().length) openPraiseShow(); else openPraise(); };
 $('#btnPraiseEdit').onclick=openPraise;
-$('#btnClosePraise').onclick=()=>$('#praiseShow').classList.remove('on');
+$('#btnClosePraise').onclick=()=>{ praiseUndo=[]; $('#praiseShow').classList.remove('on'); };
 $('#btnPraiseClear').onclick=()=>{
   if(!praiseList().length){ $('#praiseShow').classList.remove('on'); return; }
   const b=$('#btnPraiseClear');
   if(!b.dataset.c){ b.dataset.c=1; b.textContent='한 번 더 누르면 모두 지워져요'; setTimeout(()=>{ b.dataset.c=''; b.textContent='🧽 다 줬어요 (모두 지우기)'; },3000); return; }
   b.dataset.c=''; b.textContent='🧽 다 줬어요 (모두 지우기)';
-  S.praise=null; save(); $('#praiseShow').classList.remove('on'); toast('칭찬 스티커 명단을 지웠어요 🧽');
+  S.praise=null; praiseUndo=[]; save(); $('#praiseShow').classList.remove('on'); toast('칭찬 스티커 명단을 지웠어요 🧽');
   if($('#cleanShow').classList.contains('on')) openClean();
 };
 $('#btnPraiseNone').onclick=()=>{ praisePick={}; drawPraise(); };
@@ -1639,7 +1657,7 @@ if(!S.students.length) $('#btnSetting').click();
 <script>
 /* 새 버전이 올라오면 브라우저가 옛 화면을 붙들고 있지 않도록 스스로 다시 받아온다 */
 (function(){
-  var APP_VER = "20260918-1002";
+  var APP_VER = "20261218-1125";
   try{
     fetch("version.txt?t=" + Date.now(), {cache:"no-store"})
       .then(function(r){ return r.ok ? r.text() : ""; })
